@@ -189,6 +189,9 @@ async def lifespan(app: FastAPI):
     if not os.environ.get("TMPDIR"):
         tempfile.tempdir = str(uploads.temp_dir())  # an upload is spooled to disk beside the data: /tmp may be held in memory
 
+    from . import warm_start
+
+    warm_start.start(app)
     total_ms = (time.perf_counter() - boot) * 1000
     breakdown = ", ".join(f"{name} {round(seconds * 1000)} ms" for name, seconds in steps.items())
     perf.record("startup", "ready", total_ms, breakdown)

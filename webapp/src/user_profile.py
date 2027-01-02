@@ -7,6 +7,7 @@ Feature document: docs/canon.md (18. Settings)
 from __future__ import annotations
 
 import base64
+import io
 import json
 import re
 import sqlite3
@@ -133,3 +134,28 @@ def set_from_art(conn: sqlite3.Connection, fields: dict[str, Any]) -> None:
         set_name(conn, fields["display_name"])
     if "description" in fields:
         set_bio(conn, fields["description"])
+
+
+_SMALL: dict[tuple[str, int], bytes] = {}
+SMALL_SIZES = (56, 128)  # the header's 28 px circle and larger ones, at twice the pixels for sharp screens
+
+
+def small_photo(data: bytes, version: str, size: int) -> bytes | None:
+    """A square copy of the profile picture `size` pixels wide (Q7: the header showed the 600 px picture at 28 px), kept in
+    memory per version; None when Pillow cannot read it, and the picture is then sent as it is."""
+    key = (version, size)
+    if key not in _SMALL:
+        try:
+            from PIL import Image, ImageOps
+
+            with Image.open(io.BytesIO(data)) as picture:
+                small = ImageOps.fit(picture.convert("RGB"), (size, size))
+                out = io.BytesIO()
+                small.save(out, "WEBP", quality=85)
+        except Exception:  # noqa: BLE001 - an unreadable picture is sent whole
+            return None
+        if len(_SMALL) > 8:
+            _SMALL.clear()
+        _SMALL[key] = out.getvalue()
+    return _SMALL[key]
+

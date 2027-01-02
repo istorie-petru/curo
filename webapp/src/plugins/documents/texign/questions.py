@@ -171,18 +171,6 @@ def from_record(q: dict) -> dict:
     return item
 
 
-def to_record(it: dict) -> dict:
-    """A document question as the bank keeps it (teaching.QUESTION's fields)."""
-    options: list[dict] = []
-    if it["type"] == "choice":
-        options = [{"text": c["t"].strip(), "correct": c["ok"]} for c in it.get("choices") or [] if c["t"].strip()]
-    elif it["type"] == "matching":
-        options = [{"text": a.strip(), "match": b.strip()} for a, b in it.get("pairs") or [] if a.strip() or b.strip()]
-    elif it["type"] == "ordering":
-        options = [{"text": x.strip()} for x in it.get("order") or [] if x.strip()]
-    return {"type": it["type"], "text": it["q"], "options": options, "answer": it["a"], "lines": it["lines"], "own": list(it.get("keywords") or [])}
-
-
 def generated(item: dict, block: dict) -> dict:
     """A question teaching_worksheet.generate picked for one variant, as a document question with its points and shuffled options."""
     out = {"id": "g" + str(item.get("uid", ""))[:20], "type": item["type"] if item["type"] in QTYPES else "short", "q": item.get("text", ""), "a": item.get("answer", ""),

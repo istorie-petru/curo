@@ -21,12 +21,6 @@ def _cite(conn, title, family):
     return db.upsert_citation(conn, {"type": "book", "title": title, "year": "1999", "authors": [{"family": family, "given": "Ana"}]})
 
 
-def _markers(conn, uid):
-    content = db.get_notebook_document_content(conn, uid)
-    text = json.dumps(content)
-    return [(m.group(1), html.unescape(m.group(2))) for m in re.finditer(r'data-footnote-kind=\\"([a-z_]+)\\" data-note=\\"([^"]*?)\\"', text)] or text
-
-
 def test_a_cite_note_is_generated_then_repeated_as_ibid_and_op_cit(conn):
     a, b = _cite(conn, "Greek Roads", "Pop"), _cite(conn, "Roman Bridges", "Ionescu")
     md = (f"First[^1] then again[^2] then another source[^3] and back[^4].\n\n[^1]: [@{a}, 12]\n[^2]: [@{a}, 14]\n[^3]: [@{b}, 3]\n[^4]: [@{a}, 20]")

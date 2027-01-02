@@ -4,12 +4,10 @@ keeps what was changed or removed in Curodav while bringing over what changed in
 from __future__ import annotations
 
 import io
-import shutil
-import sqlite3
 
 from PIL import Image
 
-from src import api_contract, db
+from src import api_contract
 from src.plugins.pineart import art
 from tests.test_api_art import _h, _png, client  # noqa: F401
 from tests.test_api_access import app_client  # noqa: F401
@@ -78,13 +76,6 @@ def test_the_bin_versions_and_crops(client):
     files = len([p for p in path.rglob("*.png")])
     assert client.delete(f"{API}/items/{red}", params={"forever": True}, headers=h).status_code == 200
     assert len([p for p in path.rglob("*.png")]) == files - 2 and not _all(client, h)["trash"]
-
-
-def _theirs(root, sql, *args):
-    src = sqlite3.connect(root / "db.sqlite3")
-    src.execute(sql, args)
-    src.commit()
-    src.close()
 
 
 def test_look_alikes_are_paired(client):

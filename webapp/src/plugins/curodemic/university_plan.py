@@ -141,17 +141,6 @@ def place_shelf(conn: sqlite3.Connection, semester: dict[str, Any], space: str |
     return semester_group(conn, semester)
 
 
-def semester_for_group(conn: sqlite3.Connection, group: str) -> dict[str, Any] | None:
-    """The current semester when its shelf sits in `group`, else the newest semester whose shelf does (for old addresses)."""
-    picked = current_semester(conn)
-    if picked and semester_group(conn, picked).lower() == (group or "").strip().lower():
-        return picked
-    row = conn.execute(
-        "SELECT s.* FROM university_semesters s WHERE s.shelf_name IN (SELECT code FROM label_config WHERE label_group = ? COLLATE NOCASE) "
-        "ORDER BY s.created_at DESC LIMIT 1", (group,)).fetchone()
-    return dict(row) if row else None
-
-
 def semester_for_shelf(conn: sqlite3.Connection, shelf: str) -> dict[str, Any] | None:  # `shelf` is the semester's code
     row = conn.execute("SELECT * FROM university_semesters WHERE shelf_name = ? COLLATE NOCASE", ((shelf or "").strip(),)).fetchone()
     return dict(row) if row else None
@@ -1366,35 +1355,6 @@ def save_class_content(conn: sqlite3.Connection, event_uid: str, topic_uid: str,
     _write_description(conn, event_uid, (text or "").strip())
 
 
-def _class_event(conn: sqlite3.Connection, event_uid: str) -> dict[str, Any]:
-    event = db.get_event(conn, event_uid)
-    if not event or not conn.execute("SELECT 1 FROM university_slots WHERE series_uid = ?", (event.get("series_uid"),)).fetchone():
-        raise PlanError("That event is not a class of the semester")
-    return event
-
-
-def save_class_schedule(conn: sqlite3.Connection, event_uid: str, day: str, start: str, end: str, room: str) -> None:
-    """Moves one class to another day or hour, or gives it another room, without touching the rest of its slot."""
-    event = _class_event(conn, event_uid)
-    when = _date(day, "Date")
-    if not when:
-        raise PlanError("A class needs a date")
-    first, last = _clock(start, "Start time"), _clock(end, "End time")
-    if last <= first:
-        raise PlanError("The class ends before it starts")
-    db.upsert_event(conn, {**event, "start_at": f"{when.isoformat()}T{first.strftime('%H:%M')}", "end_at": f"{when.isoformat()}T{last.strftime('%H:%M')}",
-                           "location": (room or "").strip(), "updated_at": _now()})
-    conn.commit()
-
-
-def delete_class(conn: sqlite3.Connection, event_uid: str) -> None:
-    """Removes one class of a slot, with its place in the planned contents. The other classes of the slot stay."""
-    _class_event(conn, event_uid)
-    conn.execute("DELETE FROM university_topic_classes WHERE event_uid = ?", (event_uid,))
-    event_series.delete_scope(conn, event_uid, "this")
-    conn.commit()
-
-
 def class_free_text(conn: sqlite3.Connection, event_uid: str, description: str) -> str:
     """The part of a class description that is not the module's composed text."""
     composed = composed_text(conn, event_uid)
@@ -1442,11 +1402,6 @@ def _contact_list(conn: sqlite3.Connection, raw: str) -> list[dict[str, str]]:
     return [{"uid": u, "name": names[u] or ""} for u in uids if u in names]  # only the names: no phones, mails or tags read
 
 
-def encode_custom(section: str, first: str, second: str = "") -> str:
-    """The stored value of a field the user added to a section: one value (the hours of a teaching activity, or the text of a field)."""
-    return first.strip()
-
-
 def _custom_entry(section: str, row: dict[str, Any]) -> dict[str, Any]:
     return {"label": row["label"], "value": row["value"]}
 
@@ -1464,10 +1419,6 @@ def get_sheet(conn: sqlite3.Connection, semester_uid: str, discipline: str) -> d
             "lecture_teachers": _contact_list(conn, (rows.get("teachers_lecture") or {}).get("value", "")),
             "seminar_teachers": _contact_list(conn, (rows.get("teachers_seminar") or {}).get("value", ""))}
 
-
-
-def sheet_filled(sheet: dict[str, Any]) -> bool:
-    return any(v for v in sheet["values"].values()) or any(sec["custom"] for sec in sheet["sections"]) or bool(sheet["lecture_teachers"] or sheet["seminar_teachers"])
 
 
 def _put_sheet(conn: sqlite3.Connection, semester_uid: str, discipline: str, key: str, label: str, value: str, position: float) -> None:
@@ -1560,13 +1511,6 @@ def short_name(conn: sqlite3.Connection, semester_uid: str, discipline: str) -> 
 def course_kinds(conn: sqlite3.Connection, semester_uid: str, discipline: str) -> list[str]:
     used = {s["kind"] for s in list_slots(conn, semester_uid, discipline, history=True)}
     return [k for k in ("lecture", "seminar", "lab") if k in used]
-
-
-def set_course_kinds(conn: sqlite3.Connection, semester_uid: str, discipline: str, kinds: list[str]) -> None:
-    import json
-    wanted = [k for k in ("lecture", "seminar", "lab") if k in kinds]
-    _put_sheet(conn, semester_uid, discipline, "kinds", "Taught as", json.dumps(wanted), 60)
-    conn.commit()
 
 
 def export_file(conn: sqlite3.Connection, semester: dict[str, Any], what: str) -> tuple[str, str]:

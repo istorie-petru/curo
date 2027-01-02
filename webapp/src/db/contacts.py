@@ -489,38 +489,6 @@ def list_contact_emails(conn: sqlite3.Connection, contact_uid: str) -> list[dict
     return [dict(r) for r in rows]
 
 
-def add_contact_phone(conn: sqlite3.Connection, contact_uid: str, type_: str, value: str) -> str:
-    """Appends one phone row after whatever's already there. Used by
-    migrate_legacy_contact_phone_email (a single-row, non-destructive
-    insert); the create/edit form uses set_contact_phones instead, since it
-    always submits the full list at once."""
-    row = conn.execute(
-        "SELECT COALESCE(MAX(position), -1) + 1 AS p FROM contact_phones WHERE contact_uid = ?",
-        (contact_uid,),
-    ).fetchone()
-    new_uid = str(uuid.uuid4())
-    conn.execute(
-        "INSERT INTO contact_phones (uid, contact_uid, type, value, position, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (new_uid, contact_uid, type_ or "Other", value, row["p"], datetime.now(timezone.utc).isoformat()),
-    )
-    conn.commit()
-    return new_uid
-
-
-def add_contact_email(conn: sqlite3.Connection, contact_uid: str, type_: str, value: str) -> str:
-    row = conn.execute(
-        "SELECT COALESCE(MAX(position), -1) + 1 AS p FROM contact_emails WHERE contact_uid = ?",
-        (contact_uid,),
-    ).fetchone()
-    new_uid = str(uuid.uuid4())
-    conn.execute(
-        "INSERT INTO contact_emails (uid, contact_uid, type, value, position, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (new_uid, contact_uid, type_ or "Other", value, row["p"], datetime.now(timezone.utc).isoformat()),
-    )
-    conn.commit()
-    return new_uid
-
-
 def set_contact_phones(conn: sqlite3.Connection, contact_uid: str, items: list[dict[str, Any]]) -> None:
     """Replaces every phone row for `contact_uid` with `items` (each a
         {"type", "value"} dict), in the given order. The create/edit form always
@@ -689,10 +657,6 @@ def list_contact_tag_names(conn: sqlite3.Connection) -> list[str]:
     list_object_label_names, kept under its historical name since every
     existing caller (contacts.py, contacts_list.html) already uses it."""
     return list_object_label_names(conn, "contact")
-
-
-def all_contact_uids(conn: sqlite3.Connection) -> set[str]:
-    return {r["uid"] for r in conn.execute("SELECT uid FROM contacts").fetchall()}
 
 
 def resolve_contact_entries(conn: sqlite3.Connection, entries: list[str]) -> list[str]:

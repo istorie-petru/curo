@@ -19,7 +19,7 @@ from .log import get_logger
 logger = get_logger(__name__)
 REPEAT_SECONDS = 60
 READ = 4096  # as much of an error's body as is looked at for its reason
-PATHS = ("/api/", "/sound/", "/plack/", "/pineart/", "/captures/", "/mcp", "/oauth/token", "/oauth/register", "/web-token/")
+PATHS = ("/api/", "/sound/", "/plack/", "/pineart/", "/mcp", "/oauth/token", "/oauth/register", "/web-token/")
 _PICTURE = re.compile(r"/(cover|picture|poster|photo|image|thumbnail)$|/profile/(avatar|banner)$|^/(music/artist/picture|plack/cover/|pineart/image/)")
 _ID = re.compile(r"/(\d+|[0-9a-f]{8}-[0-9a-f-]{27}|[0-9a-f]{16,})(?=/|$)")
 _seen: dict[tuple[str, int, str, str], tuple[float, int]] = {}

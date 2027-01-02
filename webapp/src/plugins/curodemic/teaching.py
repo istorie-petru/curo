@@ -173,10 +173,6 @@ def is_holiday(conn: sqlite3.Connection, day: date, year: dict, calendars: dict 
     return recurrence_expand.is_excluded_by_policy(day, holiday_policy(year), calendars if calendars is not None else db.list_holidays_by_calendar(conn))
 
 
-def course_for(conn: sqlite3.Connection, title: str) -> dict | None:
-    return next((c for c in _records(conn, "course") if c["title"].casefold() == title.casefold()), None)
-
-
 def new_course(conn: sqlite3.Connection, title: str = "New class", class_name: str = "", track: str = "", tag: str = "", *, year: str = "", programme: str = "") -> dict:
     """A class in a school year (the one shown when none is given). Made from a programme, it takes the programme's tag and a copy of its
     units, which are then the class's own to change (István 2026-12-17)."""
@@ -575,10 +571,6 @@ def parse_option_lines(text: str) -> list[dict]:
     return [o for o in out if o["text"]]
 
 
-def option_lines(options: list[dict]) -> str:
-    return "\n".join(("* " if o.get("correct") else "") + o["text"] for o in options or [])
-
-
 def duplicate(conn: sqlite3.Connection, uid: str) -> dict:
     """A copy of a question or text, or of a worksheet design, named as a copy."""
     r = kit.get(conn, uid)
@@ -696,11 +688,6 @@ def move_block(conn: sqlite3.Connection, exam_uid: str, block_id: str, step: int
         return exam
     blocks[i], blocks[j] = blocks[j], blocks[i]
     return save_blocks(conn, exam_uid, blocks)
-
-
-def remove_block(conn: sqlite3.Connection, exam_uid: str, block_id: str) -> dict:
-    exam = kit.get(conn, exam_uid)
-    return save_blocks(conn, exam_uid, [b for b in exam["blocks"] or [] if b["id"] != block_id])
 
 
 def block_summary(block: dict, bank: list[dict]) -> dict:

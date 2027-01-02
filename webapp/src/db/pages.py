@@ -193,14 +193,6 @@ def list_dashboard_widgets(
     return [_widget_row_to_dict(r) for r in rows]
 
 
-def list_all_dashboard_widgets(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    """Every widget on every page (Home + every label's page), regardless
-    of label_name -- see list_dashboard_widgets' docstring for when to
-    reach for this instead."""
-    rows = conn.execute("SELECT * FROM dashboard_widgets ORDER BY position ASC").fetchall()
-    return [_widget_row_to_dict(r) for r in rows]
-
-
 def next_dashboard_widget_position(
     conn: sqlite3.Connection, label_name: str | None = None, _legacy_project_uid: str | None = None
 ) -> float:

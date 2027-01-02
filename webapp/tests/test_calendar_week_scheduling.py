@@ -64,12 +64,6 @@ def _task(conn, uid, tags=None, status="active", **overrides):
     return db.get_task(conn, uid)
 
 
-def _project(conn, name):
-    db.upsert_label_config(
-        conn, {"name": name, "is_project": 1, "start_date": "2026-08-01", "end_date": "2026-09-01", "created_at": _now()}
-    )
-
-
 class TestWeekViewRoute:
 
     def test_open_task_with_no_allocation_is_not_unscheduled(self, conn):

@@ -58,6 +58,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Desktop tests
+        env:
+          CURO_SPEED: "off"  # the speed limits run apart, once a week (desktop-speed.yml)
         run: desktop/ci/distro-tests.sh "${{ matrix.image }}"
 
   # The phone apps' unit tests (pure rules, the SDK, Roborazzi screenshots), every app and both flavours of Read and Movie.
@@ -73,6 +75,21 @@ jobs:
       - name: Unit tests
         working-directory: android
         run: ./gradlew --no-daemon testDebugUnitTest :apps:plack:testReadDebugUnitTest :apps:plack:testFinnDebugUnitTest
+
+  # The grades of the laws and principles (QA-1, docs/grades.md): a law or principle that falls below its grade fails the build.
+  grades:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        working-directory: webapp
+        run: uv sync
+      - name: Hold the grades
+        working-directory: webapp
+        run: uv run python scripts/grade_laws.py --check --no-scripts
 
   # Known vulnerabilities in the pinned packages. Its own job, so a new advisory does not hide a test result.
   audit:

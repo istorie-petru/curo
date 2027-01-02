@@ -331,7 +331,7 @@ def measure_api(client, app, token: str, runs: int) -> dict[str, Any]:
 WRITES = (
     ("POST", "/api/v1/tasks", {"title": "Measured task"}, "DELETE", "/api/v1/tasks/{uid}"),
     ("POST", "/api/v1/events", {"title": "Measured event", "start_at": "2026-12-30T10:00", "end_at": "2026-12-30T11:00"}, "DELETE", "/api/v1/events/{uid}"),
-    ("POST", "/api/v1/notes", {"title": "Measured note", "markdown": "Some words and a [[link]]."}, None, None),
+    ("PUT", "/api/v1/notebook/notes/{new}", {"title": "Measured note", "markdown": "Some words and a [[link]]."}, None, None),
 )
 
 
@@ -342,7 +342,7 @@ def measure_writes(client, token: str, runs: int) -> dict[str, Any]:
         times, last = [], None
         for _ in range(max(1, runs)):
             started = time.perf_counter()
-            last = client.request(method, url, json=body, headers=headers)
+            last = client.request(method, url.replace("{new}", str(uuid.uuid4())), json=body, headers=headers)
             times.append((time.perf_counter() - started) * 1000)
             made = last.json() if last.status_code < 300 else {}
             if undo and made.get("uid"):
@@ -353,9 +353,9 @@ def measure_writes(client, token: str, runs: int) -> dict[str, Any]:
     return results
 
 
-PAGES = ("/", "/tasks", "/calendar", "/contacts", "/notebook", "/explorer", "/library", "/settings", "/settings/general", "/settings/data",
-         "/settings/backups", "/habits", "/finance", "/university", "/search?q=the", "/labels", "/documents", "/teaching",
-         "/sound", "/plack", "/pineart", "/captures")
+PAGES = ("/", "/tasks", "/calendar/fourweek", "/contacts", "/notebook", "/explorer", "/curotrack", "/settings", "/settings/general",
+         "/settings/backups", "/habits", "/finance/transactions", "/academic", "/search?q=the", "/documents", "/sound", "/pineart",
+         "/curocast")
 STATIC = re.compile(r'<(?:script[^>]+src|link[^>]+href)="(/static/[^"]+)"')
 
 

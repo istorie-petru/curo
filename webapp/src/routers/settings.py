@@ -201,14 +201,6 @@ def settings_general(request: Request, conn=Depends(get_db)):
 
 
 
-def _app_pages() -> list[dict]:
-    """Settings > Apps: each app's settings page in the sidebar's order, with the app's own icon."""
-    from ..header_views import APP_SETTINGS
-
-    icons = {app.key: app.icon for app in sidebar_apps.APPS}
-    items = next(g["items"][1:] for g in current_settings_groups() if g["name"] == "Plugins")
-    return [{"name": name, "url": url, "icon": icons.get(APP_SETTINGS.get(url, ""), "app-window")} for name, url in items]
-
 @router.get("/settings/plugins")
 def settings_plugins(request: Request):
     """Settings > Plugins: what Curo shows. Every plugin can be off, the secretary too; then Curo is empty (plugins.py)."""
@@ -632,7 +624,7 @@ def remove_profile_photo(conn=Depends(get_db)):
 
 
 @router.get("/settings/profile-photo/image")
-def profile_photo_image(conn=Depends(get_db)):
+def profile_photo_image(size: int = 0, conn=Depends(get_db)):
     """Serves the profile picture's decoded bytes for `<img src>`. Exact mirror of routers/
         banners.py's banner_image -- same problem (a profile photo used to be
         embedded as an inline `data:` URI, deps.py's avatar() global, riding
@@ -654,6 +646,9 @@ def profile_photo_image(conn=Depends(get_db)):
     image_type = str(photo.get("photo_type") or "").lower()
     if image_type not in ("jpeg", "png", "gif", "webp"):
         image_type = "jpeg"
+    small = user_profile.small_photo(data, str(photo.get("version")), size) if size in user_profile.SMALL_SIZES else None
+    if small is not None:
+        data, image_type = small, "webp"
     return Response(
         content=data,
         media_type=f"image/{image_type}",
