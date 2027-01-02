@@ -86,6 +86,9 @@
  "GET /api/v1/media/care/authors": {
   "queries": 2
  },
+ "GET /api/v1/media/care/articles": {
+  "queries": 4
+ },
  "GET /api/v1/media/care/duplicates": {
   "queries": 4
  },

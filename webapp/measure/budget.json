@@ -115,6 +115,10 @@
   "queries": 2,
   "best_ms": 8.4
  },
+ "GET /api/v1/media/care/articles": {
+  "queries": 4,
+  "best_ms": 6.5
+ },
  "GET /api/v1/media/care/duplicates": {
   "queries": 4,
   "best_ms": 8.2
