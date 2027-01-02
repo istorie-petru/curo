@@ -3,7 +3,9 @@ wait out a busy service, each answer recorded for Settings, Outside (outside.py)
 
 from __future__ import annotations
 
+import errno
 import json
+import socket
 import time
 import urllib.request
 from typing import Any, Callable
@@ -18,14 +20,15 @@ USER_AGENT = "Curodesk library (self-hosted)"
 class LookupError_(Exception):
     """A service could not be reached or answered something unreadable."""
 
-    def __init__(self, message: str, status: int | None = None, retry_after: float = 0) -> None:
+    def __init__(self, message: str, status: int | None = None, retry_after: float = 0, offline: bool = False) -> None:
         super().__init__(message)
-        self.status, self.retry_after = status, retry_after
+        self.status, self.retry_after, self.offline = status, retry_after, offline
 
     @property
     def passing(self) -> bool:
-        """Worth asking again: no answer at all, too many requests, or the service's own trouble."""
-        return self.status is None or self.status == 429 or self.status >= 500
+        """Worth asking again: no answer in time, too many requests, or the service's own trouble. Not when the host cannot be
+        found or reached at all (no internet): that does not pass in seconds, and a page must not wait for it (QA-5)."""
+        return (self.status is None and not self.offline) or (self.status is not None and (self.status == 429 or self.status >= 500))
 
 
 def fetch(url: str, data: bytes | None = None, headers: dict[str, str] | None = None, timeout: float = TIMEOUT) -> bytes:
@@ -40,7 +43,14 @@ def fetch(url: str, data: bytes | None = None, headers: dict[str, str] | None = 
         if outside.counts_as_down(status if isinstance(status, int) else None):
             outside.record(url, False, str(exc))
         wait = str((getattr(exc, "headers", None) or {}).get("Retry-After") or "")
-        raise LookupError_(str(exc), status if isinstance(status, int) else None, float(wait) if wait.isdigit() else 0) from exc
+        raise LookupError_(str(exc), status if isinstance(status, int) else None, float(wait) if wait.isdigit() else 0, _offline(exc)) from exc
+
+
+def _offline(exc: BaseException) -> bool:
+    """The host could not be found or reached (no internet, no name server), as opposed to a slow answer."""
+    reason = getattr(exc, "reason", exc)
+    return isinstance(reason, (socket.gaierror, ConnectionRefusedError)) or (isinstance(reason, OSError) and not isinstance(reason, TimeoutError)
+                                                                           and getattr(reason, "errno", None) in (errno.ENETUNREACH, errno.EHOSTUNREACH))
 
 
 def patiently(ask: Callable[[], Any], within: float, pause: float = 1.0) -> Any:
