@@ -90,7 +90,12 @@ _PODCAST_COLUMNS["feed_sources"] += (
     ("pinned", "INTEGER NOT NULL DEFAULT 0"),
     # Curocast's migration 8 (István 2026-12-31): a picture of its own picked in its Details (podcasts.set_picture), and how often it is
     # fetched when picked there (minutes; 0 = by itself, feed_parse.interval_minutes).
-    ("own_picture", "INTEGER NOT NULL DEFAULT 0"), ("every_pick", "INTEGER NOT NULL DEFAULT 0"))
+    ("own_picture", "INTEGER NOT NULL DEFAULT 0"), ("every_pick", "INTEGER NOT NULL DEFAULT 0"),
+    # Curocast's migration 10 (István 2027-01-02): what the reader keeps of a feed's text (fulltext.TIDY: "" usual, strict, pictures) and
+    # whether its links stay links; a webcomic's whole archive fetched (episodes.py) and the rule that makes its episodes chapters
+    # ("" none, "auto", or a pattern of the reader's own).
+    ("tidy", "TEXT NOT NULL DEFAULT ''"), ("links", "INTEGER NOT NULL DEFAULT 1"),
+    ("archive", "INTEGER NOT NULL DEFAULT 0"), ("archive_note", "TEXT NOT NULL DEFAULT ''"), ("chapters", "TEXT NOT NULL DEFAULT ''"))
 
 
 def podcast_columns(conn: sqlite3.Connection) -> None:
@@ -153,4 +158,5 @@ DB = plugin_db.register(plugin_db.PluginDB("curocast", "Feeds", TABLES, (
     (7, "A feed is shown as what it is (articles, pictures, episodes, videos or posts), and an article keeps its whole text", _shapes),
     (8, "A feed or podcast can have a picture of its own and a fetch time picked by hand", _podcasts),
     (9, "A collection can gather kinds by themselves (every video feed, every webcomic)", _collection_kinds),
+    (10, "A feed keeps as much of its text as picked (links, pictures), and a webcomic can bring its whole archive in chapters", _podcasts),
 )))
