@@ -391,6 +391,14 @@
   "queries": 6,
   "best_ms": 4.3
  },
+ "large Tracker: 20 covers at once, made before": {
+  "queries": 0,
+  "best_ms": 37.2
+ },
+ "large Tracker: 20 covers at once, never made": {
+  "queries": 0,
+  "best_ms": 14.4
+ },
  "large Tracker: GET /api/v1/media/care/overview": {
   "queries": 24,
   "best_ms": 195.0

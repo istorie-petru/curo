@@ -293,6 +293,12 @@
  "GET /api/v1/university/next": {
   "queries": 6
  },
+ "large Tracker: 20 covers at once, made before": {
+  "queries": 0
+ },
+ "large Tracker: 20 covers at once, never made": {
+  "queries": 0
+ },
  "large Tracker: GET /api/v1/media/care/overview": {
   "queries": 24
  },
