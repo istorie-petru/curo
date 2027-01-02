@@ -491,7 +491,7 @@ def _drop_app_addresses(conn) -> None:
 
 
 def _has_table(conn: sqlite3.Connection, name: str) -> bool:
-    return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (name,)).fetchone() is not None
+    return conn.execute("SELECT 1 FROM pragma_table_list WHERE schema = 'main' AND type = 'table' AND name = ?", (name,)).fetchone() is not None
 
 
 class _read_only:

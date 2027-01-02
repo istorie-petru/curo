@@ -167,7 +167,7 @@ def attached(spec: PluginDB, conn: sqlite3.Connection) -> bool:
 
 def holds(spec: PluginDB, conn: sqlite3.Connection, table: str) -> bool:
     """True when the table is the plugin's own already (its file is attached and has it)."""
-    return attached(spec, conn) and bool(conn.execute(f"SELECT 1 FROM {spec.alias}.sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone())
+    return attached(spec, conn) and bool(conn.execute("SELECT 1 FROM pragma_table_list WHERE schema = ? AND type = 'table' AND name = ?", (spec.alias, table)).fetchone())
 
 
 def attach(spec: PluginDB, conn: sqlite3.Connection, main_db: Path | str) -> None:
@@ -195,7 +195,7 @@ def attach(spec: PluginDB, conn: sqlite3.Connection, main_db: Path | str) -> Non
 def owned(conn: sqlite3.Connection, table: str) -> bool:
     """True when a plugin's file attached to this connection has `table` and Curo's database does not: code that makes a table with
     CREATE ... IF NOT EXISTS leaves it alone then, since that CREATE would make an empty one in Curo's database in front of it."""
-    if conn.execute("SELECT 1 FROM main.sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone():
+    if conn.execute("SELECT 1 FROM pragma_table_list WHERE schema = 'main' AND type = 'table' AND name = ?", (table,)).fetchone():
         return False
     return any(holds(spec, conn, table) for spec in SPECS.values() if table in spec.tables)
 

@@ -30,24 +30,24 @@ names the file of known breaks, if any):
 | Law | Guard | All | Known | Grade |
 | --- | --- | --- | --- | --- |
 | L1.1 | tests/test_curo_plugins.py | yes | | A |
-| L1.2 | | | | F |
-| L1.3 | | | | F |
+| L1.2 | tests/test_curo_plugins.py | yes | | A |
+| L1.3 | tests/test_curo_plugins.py | yes | | A |
 | L1.4 | | | | F |
 | L1.5 | | | | F |
 | L1.6 | tests/test_plugin_imports.py | yes | tests/plugin_imports_known.txt | B |
 | L2.1 | tests/test_plugin_db.py | yes | | A |
-| L2.2 | | | | F |
+| L2.2 | tests/core/test_table_exists_rule.py | no | | B |
 | L2.3 | | | | F |
 | L2.4 | tests/test_short_write_locks.py | no | | B |
 | L2.5 | tests/core/test_table_owners.py tests/core/test_table_reach.py | yes | tests/core/table_reach.json | A |
 | L2.6 | tests/test_migrations.py | yes | | A |
 | L2.7 | tests/test_curodav_import.py | yes | | A |
-| L2.8 | | | | F |
+| L2.8 | tests/test_syncthing_hold.py | no | | B |
 | L3.1 | tests/test_api_contract.py | no | | B |
 | L3.2 | tests/test_api_contract.py | yes | | A |
 | L3.3 | tests/test_api_contract.py | yes | | A |
 | L3.4 | tests/test_curo_plugins.py | yes | | A |
-| L3.5 | | | | F |
+| L3.5 | tests/test_api_errors.py tests/test_api_contract.py | no | | B |
 | L3.6 | | | | F |
 | L3.7 | tests/test_web_tokens.py tests/test_security_hardening.py | no | | B |
 | L3.8 | | | | F |
@@ -68,7 +68,7 @@ names the file of known breaks, if any):
 | L6.3 | | | | F |
 | L7.1 | | | | F |
 | L7.2 | | | | F |
-| L7.3 | | | | F |
+| L7.3 | tests/core/test_side_by_side.py | no | | B |
 | L7.4 | tests/core/test_testing_rules.py | no | | B |
 | L7.5 | | | | F |
 | L7.6 | | | | F |
@@ -78,7 +78,7 @@ names the file of known breaks, if any):
 | Q4 | tests/test_works_offline.py | no | | B |
 | Q5 | tests/test_outside_hosts.py | no | | B |
 | Q6 | tests/test_keep.py | no | | B |
-| Q7 | | | | F |
-| Q8 | | | | F |
+| Q7 | tests/core/test_icons_in_sprite.py tests/test_light_pages.py | no | | B |
+| Q8 | tests/core/test_no_leftovers.py | no | tests/core/no_leftovers_known.txt | C |
 <!-- grades: end -->
 

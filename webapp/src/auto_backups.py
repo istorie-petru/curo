@@ -577,7 +577,7 @@ def compare_with(live: sqlite3.Connection, old: sqlite3.Connection) -> dict[str,
 
 
 def _has(conn: sqlite3.Connection, table: str) -> bool:
-    return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone() is not None
+    return conn.execute("SELECT 1 FROM pragma_table_list WHERE schema = 'main' AND type = 'table' AND name = ?", (table,)).fetchone() is not None
 
 
 def _same(a: Any, b: Any) -> bool:
