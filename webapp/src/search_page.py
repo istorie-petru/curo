@@ -128,7 +128,7 @@ def _other(conn: sqlite3.Connection, q: str) -> list[dict[str, Any]]:
              "subtitle": i18n.N_("Notebook folder"), "icon": "folder"}
             for f in folders.get("spaces", []) if f.get("kind") != "unfiled" and needle in f["name"].lower()]
     out += [{"kind": "link", "title": r["title"], "url": r["url"], "subtitle": r.get("subtitle", ""), "icon": _MODULE_ICONS.get(r["module"], "file")}
-            for r in modules.search(conn, q, MANY) if r["module"] != "library" and r["module"] not in _section_modules()]
+            for r in modules.search(conn, q, MANY, skip={"library"} | _section_modules())]
     return out
 
 
