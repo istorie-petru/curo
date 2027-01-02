@@ -721,6 +721,9 @@
     const goLabel = a ? [a.label, p ? p.text : ""].filter(Boolean).join(" · ") : "";
     const way = h("span", { class: "plk-entry-way" },
       a ? h("button", { type: "button", class: "icon-btn plk-entry-go", title: goLabel, "aria-label": goLabel, onclick: a.run }, icon(a.icon)) : null);
+    // + (one more by hand) stands beside it, next to Edit details and ⋯ (István 2027-01-02).
+    const plusBox = h("span", { class: "plk-entry-way" });
+    const farBox = h("span", { class: "plk-card-sub plk-entry-far" }, a && p ? p.text : "");
     if (["manga", "comic"].includes(item.type)) feedWay(item, way);
     panelHeading = h("h1", {}, item.title);
     const statusBtn = h("button", { type: "button", class: "plk-status-pill" + (item.status ? "" : " is-empty"), "aria-haspopup": "menu", onclick: (e) => statusMenu(e.currentTarget, item) },
@@ -741,8 +744,8 @@
         h("div", { class: "plk-entry-left" }, coverBtn),
         h("div", { class: "plk-entry-right" },
           h("div", { class: "plk-entry-lead" },
-            h("div", { class: "plk-entry-titlebar" }, h("div", { class: "plk-entry-heading" }, panelHeading, subtitle, h("span", { class: "plk-entry-byline" }, byline)), editBtn, menuBtn),
-            h("div", { class: "plk-entry-track" }, statusBtn, starsBox, countBox, way)),
+            h("div", { class: "plk-entry-titlebar" }, h("div", { class: "plk-entry-heading" }, panelHeading, subtitle, h("span", { class: "plk-entry-byline" }, byline)), plusBox, way, editBtn, menuBtn),
+            h("div", { class: "plk-entry-track" }, statusBtn, starsBox, countBox, farBox)),
           text, genresLine, formatLine, facts, more)),
       like);
     if (fresh) window.scrollTo(0, 0);
@@ -765,7 +768,10 @@
     // are; + adds one. A show tracked by season counts in its seasons' table instead, and a film counts nothing.
     const paintCount = () => {
       const bySeason = (detail.seasons || []).some((x) => x.kind !== "film");
-      if (!item.unit || item.unit === "none" || bySeason) { countBox.replaceChildren(); return; }
+      // A book read in Curodesk's reader, or a show played from the server, is counted by Curodesk itself: no hand count
+      // (István 2027-01-02); how far it got stands beside its Read or Play icon.
+      const selfCounted = !!a && (item.readable || (item.screen && item.screen.count));
+      if (!item.unit || item.unit === "none" || bySeason || selfCounted) { countBox.replaceChildren(); plusBox.replaceChildren(); return; }
       // Nothing counted yet shows no pill, only + (István 2027-01-02: what it doesn't have, doesn't show).
       const counted = item.progress || item.progress_total;
       const pill = counted ? h("button", { type: "button", class: "plk-status-pill", onclick: () => countWindow(item, paintAfter) },
@@ -774,7 +780,8 @@
       const plusLabel = counted ? t("One more") : t("Add progress");
       const plus = full ? null : h("button", { type: "button", class: "icon-btn plk-count-plus", title: plusLabel, "aria-label": plusLabel,
         onclick: async () => { try { paintAfter(await track(item, { progress: (item.progress || 0) + 1 })); } catch (e) { failed(); } } }, icon("plus"));
-      countBox.replaceChildren(...[pill, plus].filter(Boolean));
+      countBox.replaceChildren(...[pill].filter(Boolean));
+      plusBox.replaceChildren(...[plus].filter(Boolean));
     };
     const paintAfter = (got) => {
       if (!got) return;

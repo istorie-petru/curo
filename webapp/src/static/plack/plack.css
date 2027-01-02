@@ -352,6 +352,7 @@ body.plk-playing .toast-stack{z-index:100;}
 /* The way in is a quiet icon at the end of the tracking line (István 2027-01-02), no bar. */
 .plk-entry-way{display:inline-flex; align-items:center; gap:var(--space-1);}
 .plk-entry-way:empty{display:none;}
+.plk-entry-far:empty{display:none;}
 .plk-entry-right{flex:1; min-width:0; max-width:760px; display:flex; flex-direction:column; gap:var(--space-4);}
 .plk-entry-lead{display:flex; flex-direction:column; gap:var(--space-4);}
 .plk-entry-titlebar{display:flex; align-items:flex-start; gap:var(--space-1);}
