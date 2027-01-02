@@ -36,7 +36,7 @@
 </div>
 {% endmacro %}
 {% call page_header_narrow("Money", "wallet", views=views) %}
-    {{ header_bar('/finance/accounts', 'Search accounts', q, filters=[{'name': 'show', 'label': 'Show', 'value': show or '', 'default': '', 'options': [('', _('Open accounts')), ('closed', _('Closed accounts') ~ ' (' ~ closed_count ~ ')')]}], station=true) }}
+    {{ header_bar('/finance/accounts', 'Search accounts', q, part='money', filters=[{'name': 'show', 'label': 'Show', 'value': show or '', 'default': '', 'options': [('', _('Open accounts')), ('closed', _('Closed accounts') ~ ' (' ~ closed_count ~ ')')]}], station=true) }}
 {% endcall %}
 <div class="settings-group main-shell-body" id="finance-ledger" data-smart-region>
 {% if not has_accounts %}

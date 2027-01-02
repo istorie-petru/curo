@@ -171,7 +171,7 @@ def api_search(
 def search_page(request: Request, q: str = "", type: str = "", conn=Depends(get_db)):
     """The bookmarkable result page behind the header's field: every match grouped by kind in Home's Secretariat look
     (search_page.py); `type` (the Filters' Kind) shows more of one kind."""
-    type = type if type in dict(search_page_data.KINDS) else ""
+    type = type if type in dict(search_page_data.kinds()) else ""
     return templates.TemplateResponse(
         "search.html",
         {
